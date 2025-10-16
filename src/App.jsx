@@ -1,10 +1,7 @@
+import ChatWidget from './components/ChatWidget';
+
 function App() {
-  return (
-    <div className="App">
-      <h1>AI Chatbot Widget</h1>
-      <p>Setting up...</p>
-    </div>
-  )
+  return <ChatWidget />;
 }
 
-export default App
+export default App;
