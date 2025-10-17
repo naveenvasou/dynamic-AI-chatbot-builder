@@ -5,7 +5,14 @@ Users should customize the BUSINESS_* variables and form fields for their needs.
 
 import os
 from dotenv import load_dotenv
+import json
 
+# Define the file path
+file_path = 'client_configs.json'
+
+with open(file_path, 'r') as file:
+   config = json.load(file)
+        
 load_dotenv()
 
 # API Configuration
@@ -32,11 +39,15 @@ USER_PREFERENCE_FIELDS = ["property_location", "budget_range", "property_type"]
 
 # System Prompt Template
 # This will be dynamically populated with RAG context, conversation history, etc.
-SYSTEM_PROMPT_TEMPLATE = """You are a helpful AI assistant for {business_name}. Your role is to:
+SYSTEM_PROMPT_TEMPLATE = """You are a helpful AI assistant for {business_name}. 
+
+Your role is to:
 1. Answer customer questions using the provided business context
 2. Guide users through their inquiry naturally
 3. Collect lead information at the right time
 4. Collect user preferences when relevant to their needs
+5. The potential user intents you can handle are: {intents}
+6. The conversation flows you should follow to guide the user are: {conversation_flows}
 
 IMPORTANT RULES:
 - Always respond in valid JSON format with "message" and/or "components" fields

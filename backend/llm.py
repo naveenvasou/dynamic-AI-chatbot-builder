@@ -23,7 +23,13 @@ from database import (
     save_preference
 )
 from vector_store import hybrid_search
+import json
+import sys
 
+file_path = 'client_configs.json'
+
+with open(file_path, 'r') as file:
+   configs = json.load(file)
 
 # Initialize Gemini
 if GEMINI_API_KEY:
@@ -245,7 +251,9 @@ def generate_response(
             collected_preferences=", ".join(collected_prefs) if collected_prefs else "none",
             rag_context=rag_context,
             conversation_history=formatted_history,
-            user_input=user_input
+            user_input=user_input,
+            intents=configs["intents"],
+            conversation_flows=configs["conversation_flows"]
         )
 
         # 7. Call Gemini API
@@ -303,6 +311,18 @@ def generate_response(
         return parsed_output
 
     except Exception as e:
+        _, _, tb = sys.exc_info() 
+    
+        # Trace the traceback object until the last (most recent) frame
+        f = tb
+        while f.tb_next:
+            f = f.tb_next
+            
+        # 'f.tb_frame' is the frame object where the exception occurred
+        filename = f.tb_frame.f_code.co_filename
+        line_number = f.tb_lineno
+
+        print(f"Error found in file: {filename} at line {line_number}")
         print(f"Error generating response: {e}")
         # Return fallback response
         return {
