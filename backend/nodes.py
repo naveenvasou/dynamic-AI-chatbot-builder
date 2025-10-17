@@ -7,7 +7,7 @@ import json
 import logging
 from typing import Dict, Any
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 import os
 
 # Import existing validation and formatting functions
@@ -111,22 +111,22 @@ async def aggregator_node(state: Dict[str, Any]) -> Dict[str, Any]:
 
         aggregation_prompt = f"""You are analyzing context collected from tools to prepare instructions for a response composer.
 
-User message: {state['user_message']}
+        User message: {state['user_message']}
 
-Tool Results:
-{formatted_results}
+        Tool Results:
+        {formatted_results}
 
-Your task:
-1. Create a dense summary of relevant context (only what's needed for the response)
-2. Generate specific instructions for the composer on what to include
-3. Suggest UI components to use if applicable (buttons, forms, cards, etc.)
+        Your task:
+        1. Create a dense summary of relevant context (only what's needed for the response)
+        2. Generate specific instructions for the composer on what to include
+        3. Suggest UI components to use if applicable (buttons, forms, cards, etc.)
 
-Return JSON:
-{{
-    "context_summary": "dense summary of relevant context",
-    "composer_instructions": "specific instructions for composer including tone, what to mention, and which UI components to use"
-}}
-"""
+        Return JSON:
+        {{
+            "context_summary": "dense summary of relevant context",
+            "composer_instructions": "specific instructions for composer including tone, what to mention, and which UI components to use"
+        }}
+        """
 
         # Call Orchestrator LLM for aggregation
         llm = create_orchestrator_llm()
@@ -331,3 +331,54 @@ def format_tool_results_for_aggregator(tool_results: Dict[str, Any]) -> str:
             formatted.append(f"**{tool_name}**: Failed - {error}")
 
     return "\n".join(formatted)
+
+# Create a custom tool execution node
+async def tools_node(state: Dict[str, Any]) -> Dict[str, Any]:
+    """Execute tools based on tool calls in the last message"""
+    messages = state.get("messages", [])
+    last_message = messages[-1] if messages else None
+    
+    # Get tool calls from the last message
+    if hasattr(last_message, 'tool_calls') and last_message.tool_calls:
+        tool_calls = last_message.tool_calls
+    elif isinstance(last_message, AIMessage) and hasattr(last_message, 'additional_kwargs'):
+        # Handle different message formats
+        tool_calls = last_message.additional_kwargs.get('tool_calls', [])
+    else:
+        return state
+    
+    # Create a mapping of tool names to tool objects
+    tools_by_name = {tool.name: tool for tool in ALL_TOOLS}
+    
+    # Execute each tool call
+    tool_messages = []
+    for tool_call in tool_calls:
+        tool_name = tool_call.get("name") if isinstance(tool_call, dict) else tool_call.name
+        tool_args = tool_call.get("args", {}) if isinstance(tool_call, dict) else tool_call.args
+        tool_id = tool_call.get("id") if isinstance(tool_call, dict) else tool_call.id
+        
+        if tool_name in tools_by_name:
+            try:
+                tool = tools_by_name[tool_name]
+                result = tool.invoke(tool_args)
+                tool_messages.append(
+                    ToolMessage(
+                        content=str(result),
+                        tool_call_id=tool_id,
+                        name=tool_name
+                    )
+                )
+            except Exception as e:
+                tool_messages.append(
+                    ToolMessage(
+                        content=f"Error executing {tool_name}: {str(e)}",
+                        tool_call_id=tool_id,
+                        name=tool_name,
+                        is_error=True
+                    )
+                )
+    
+    # Add tool messages to state
+    return {
+        "messages": messages + tool_messages
+    }

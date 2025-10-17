@@ -6,11 +6,11 @@ Defines state, graph structure, and execution flow.
 import logging
 from typing import TypedDict, List, Dict, Any, Optional, Annotated
 from langgraph.graph import StateGraph, END
-from langgraph.prebuilt import ToolNode
+#from langgraph.prebuilt import ToolNode
 from langgraph.graph.message import add_messages
 
 # Import nodes and tools
-from nodes import orchestrator_node, aggregator_node, composer_node
+from nodes import orchestrator_node, aggregator_node, composer_node, tools_node
 from tools import ALL_TOOLS
 
 # Configure logging
@@ -81,7 +81,8 @@ def create_workflow():
 
     # Add nodes
     workflow.add_node("orchestrator", orchestrator_node)
-    workflow.add_node("tools", ToolNode(ALL_TOOLS))
+    workflow.add_node("tools", tools_node)
+    #workflow.add_node("tools", ToolNode(ALL_TOOLS))
     workflow.add_node("aggregator", aggregator_node)
     workflow.add_node("composer", composer_node)
 
