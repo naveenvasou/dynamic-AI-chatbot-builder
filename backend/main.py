@@ -10,9 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
-from backend.database import init_database, save_message
-from backend.vector_store import initialize_vector_store
-from backend.llm import generate_response
+from database import init_database, save_message
+from vector_store import initialize_vector_store
+from llm import generate_response
 
 
 # Lifespan context manager for startup/shutdown events

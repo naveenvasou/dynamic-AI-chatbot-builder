@@ -12,8 +12,8 @@ from urllib.robotparser import RobotFileParser
 from collections import deque
 from typing import Set, List, Dict, Any
 import time
-from backend.config import BUSINESS_WEBSITE_URL
-from backend.vector_store import index_documents
+from config import BUSINESS_WEBSITE_URL
+from vector_store import index_documents
 
 
 def is_same_domain(url: str, base_url: str) -> bool:
@@ -97,7 +97,7 @@ def extract_content(soup: BeautifulSoup, url: str) -> Dict[str, str]:
     }
 
 
-def chunk_text(text: str, max_chunk_size: int = 500, overlap: int = 50) -> List[str]:
+def chunk_document(text: str, max_chunk_size: int = 500, overlap: int = 50) -> List[str]:
     """
     Split text into chunks with overlap, preserving sentence boundaries.
 
@@ -214,7 +214,7 @@ def scrape_website(
                 continue
 
             # Chunk the content
-            chunks = chunk_text(page_content)
+            chunks = chunk_document(page_content)
             print(f"  Extracted {len(chunks)} chunks")
 
             # Store chunks with metadata
@@ -236,7 +236,7 @@ def scrape_website(
                         to_visit.append((link, depth + 1))
 
             # Be polite - add a small delay
-            time.sleep(0.5)
+            #time.sleep(0.5)
 
         except requests.Timeout:
             print(f"  Timeout after {timeout}s")
@@ -270,7 +270,8 @@ def main():
     print("This may take several minutes depending on site size...\n")
 
     # Scrape website
-    chunks = scrape_website(BUSINESS_WEBSITE_URL)
+    chunks = scrape_website(BUSINESS_WEBSITE_URL, max_depth = 1,
+    max_pages = 10)
 
     if not chunks:
         print("\nNo content was scraped. Please check:")

@@ -10,11 +10,11 @@ load_dotenv()
 
 # API Configuration
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-MAX_TOKENS = 250
+MAX_TOKENS = 1000
 
 # Business Configuration (CUSTOMIZE THESE)
-BUSINESS_WEBSITE_URL = "https://example.com"  # Update with your business website
-BUSINESS_NAME = "Example Business"  # Update with your business name
+BUSINESS_WEBSITE_URL = "https://kovairealtors.com/"  # Update with your business website
+BUSINESS_NAME = "Kovai Realtors"  # Update with your business name
 
 # Database Configuration
 DB_PATH = "data/chatbot.db"
@@ -28,7 +28,7 @@ EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 LEAD_FORM_FIELDS = ["name", "email", "phone"]
 
 # User Preference Configuration (CUSTOMIZE THESE)
-USER_PREFERENCE_FIELDS = ["product_interest", "budget_range", "timeline"]
+USER_PREFERENCE_FIELDS = ["property_location", "budget_range", "property_type"]
 
 # System Prompt Template
 # This will be dynamically populated with RAG context, conversation history, etc.

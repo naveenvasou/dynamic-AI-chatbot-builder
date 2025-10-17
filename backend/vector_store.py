@@ -10,7 +10,7 @@ from sentence_transformers import SentenceTransformer
 import chromadb
 from chromadb.config import Settings
 from rank_bm25 import BM25Okapi
-from backend.config import CHROMA_PERSIST_DIR, BM25_INDEX_PATH, EMBEDDING_MODEL_NAME
+from config import CHROMA_PERSIST_DIR, BM25_INDEX_PATH, EMBEDDING_MODEL_NAME
 
 
 # Global variables for lazy loading

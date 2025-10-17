@@ -6,7 +6,7 @@ Handles response generation with structured output validation.
 import json
 from typing import Optional, Dict, Any, Tuple
 import google.generativeai as genai
-from backend.config import (
+from config import (
     GEMINI_API_KEY,
     MAX_TOKENS,
     SYSTEM_PROMPT_TEMPLATE,
@@ -14,7 +14,7 @@ from backend.config import (
     LEAD_FORM_FIELDS,
     USER_PREFERENCE_FIELDS
 )
-from backend.database import (
+from database import (
     get_conversation_history,
     get_lead,
     get_preferences,
@@ -22,7 +22,7 @@ from backend.database import (
     save_lead,
     save_preference
 )
-from backend.vector_store import hybrid_search
+from vector_store import hybrid_search
 
 
 # Initialize Gemini
@@ -252,7 +252,7 @@ def generate_response(
         if not GEMINI_API_KEY:
             raise Exception("GEMINI_API_KEY not configured")
 
-        model = genai.GenerativeModel('gemini-2.0-flash-lite')
+        model = genai.GenerativeModel('gemini-2.5-flash-lite')
 
         response = model.generate_content(
             system_prompt,
