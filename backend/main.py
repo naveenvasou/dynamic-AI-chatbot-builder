@@ -10,9 +10,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
-from database import init_database, save_message
+from database import init_database, save_message, save_lead, save_preference
 from vector_store import initialize_vector_store
-from llm import generate_response
+from workflow import run_workflow
+from config import (
+    BUSINESS_NAME,
+    LEAD_FORM_FIELDS,
+    USER_PREFERENCE_FIELDS,
+    ORCHESTRATOR_PROMPT,
+    COMPOSER_PROMPT
+)
 
 
 # Lifespan context manager for startup/shutdown events
@@ -138,14 +145,42 @@ async def chat(request: ChatRequest):
                 action_data=request.data
             )
 
-        # 3. Generate AI response
-        ai_response = generate_response(
-            user_message=request.message,
-            session_id=request.sessionId,
-            action=request.action,
-            action_data=request.data
-        )
+        # 2.5. Handle action-triggered data storage (lead/preference collection)
+        if request.action and request.data:
+            # If this is a lead submission
+            if request.action == "submit_lead":
+                save_lead(request.sessionId, request.data)
+                print(f"Lead saved for session {request.sessionId}: {request.data}")
 
+            # If this is a preference action
+            else:
+                # Check if action matches any preference field
+                for pref_field in USER_PREFERENCE_FIELDS:
+                    if pref_field.lower() in request.action.lower():
+                        # Extract value from action data
+                        value = request.data.get('selectedOption') or request.data.get(pref_field)
+                        if value:
+                            save_preference(request.sessionId, pref_field, str(value))
+                            print(f"Preference saved for session {request.sessionId}: {pref_field}={value}")
+
+        # 3. Generate AI response using LangGraph workflow
+        initial_state = {
+            "session_id": request.sessionId,
+            "user_message": request.message or f"User action: {request.action}",
+            "business_name": BUSINESS_NAME,
+            "business_context": f"Real estate business",  # Can be customized in config
+            "lead_fields": LEAD_FORM_FIELDS,
+            "preference_fields": USER_PREFERENCE_FIELDS,
+            "orchestrator_prompt": ORCHESTRATOR_PROMPT,
+            "composer_prompt": COMPOSER_PROMPT
+        }
+
+        final_state = await run_workflow(initial_state)
+        ai_response = final_state.get("final_response", {})
+
+        # Log any workflow errors
+        if final_state.get("errors"):
+            print(f"Workflow errors: {final_state['errors']}")
         # 4. Save AI response to database
         if ai_response.get('message'):
             save_message(
